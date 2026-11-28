@@ -5,6 +5,7 @@ namespace SpriteKind {
 }
 // the starting row of question marks
 function scrambleCharacterName (name: string) {
+    placeholders = ""
     // ---- tweak these two for speed ----
     // ms between flicker frames (try 40-80)
     frameDelay = 55
@@ -95,64 +96,22 @@ scene.onOverlapTile(SpriteKind.Player, tileUtil.door0, function (sprite, locatio
 controller.B.onEvent(ControllerButtonEvent.Pressed, function () {
     if (!(pauseMenuOpen)) {
         controller.moveSprite(playerSprite, 0, 0)
-        menuLevel = 1
+        myMenu = miniMenu.createMenuFromArray(pauseMenu)
         pauseMenuOpen = true
-        showMenu(1)
+        myMenu.setDimensions(100, 100)
+        myMenu.setPosition(scene.cameraProperty(CameraProperty.X), scene.cameraProperty(CameraProperty.Y))
+        myMenu.setTitle("Game Paused")
+        myMenu.onButtonPressed(controller.A, function (selection, selectedIndex) {
+            menuNav(selection)
+        })
     } else {
         sprites.destroy(mapSprite)
         mapOpen = false
-        menuLevel = 1
         myMenu.close()
         controller.moveSprite(playerSprite)
         pauseMenuOpen = false
     }
 })
-function showMenu (level: number) {
-    menuLevel = level
-    if (level == 1) {
-        myMenu = miniMenu.createMenuFromArray(pauseMenu)
-        myMenu.setTitle("Game Paused")
-    } else if (level == 2) {
-        myMenu = miniMenu.createMenuFromArray(inventoryMenu)
-        myMenu.setTitle("Inventory")
-    } else if (level == 3) {
-        myMenu = miniMenu.createMenuFromArray(weaponsMenu)
-        myMenu.setTitle("Weapons")
-    }
-    myMenu.setPosition(scene.cameraProperty(CameraProperty.X), scene.cameraProperty(CameraProperty.Y))
-    myMenu.onButtonPressed(controller.A, function (selection, selectedIndex) {
-        menuNav(selection)
-    })
-}
-function menuNav (selection: string) {
-    if (selection == "Map") {
-        if (!(mapOpen)) {
-            mapSprite = sprites.create(assets.image`Map`, SpriteKind.Map)
-            mapSprite.setPosition(scene.cameraProperty(CameraProperty.X), scene.cameraProperty(CameraProperty.Y))
-            mapOpen = true
-        } else {
-            sprites.destroy(mapSprite)
-            mapOpen = false
-        }
-    } else if (selection == "Inventory") {
-        myMenu.close()
-        menuLevel = 2
-        showMenu(2)
-    } else if (selection == "Weapons") {
-        myMenu.close()
-        menuLevel = 3
-        showMenu(3)
-    } else if (selection == "Back") {
-        myMenu.close()
-        if (menuLevel == 3) {
-            menuLevel = 2
-            showMenu(2)
-        } else {
-            menuLevel = 1
-            showMenu(1)
-        }
-    }
-}
 controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
     if (pauseMenuOpen) {
         return
@@ -163,21 +122,19 @@ controller.A.onEvent(ControllerButtonEvent.Pressed, function () {
         dialogueActive = false
         return
     }
+    readASign = false
     if (playerSprite.isHittingTile(CollisionDirection.Left) || playerSprite.isHittingTile(CollisionDirection.Top) || playerSprite.isHittingTile(CollisionDirection.Right) || playerSprite.isHittingTile(CollisionDirection.Bottom)) {
         if (tileAroundSpriteIs(assets.tile`signVolcano`, playerSprite)) {
             readASign = true
             sayLine("'To Volcano'", "Sign")
-            readASign = false
         }
         if (tileAroundSpriteIs(assets.tile`signOcean`, playerSprite)) {
             readASign = true
             sayLine("'To Ocean'", "Sign")
-            readASign = false
         }
         if (tileAroundSpriteIs(assets.tile`signMountain`, playerSprite)) {
             readASign = true
             sayLine("'To Mountain'", "Sign")
-            readASign = false
         }
     }
     if (!(readASign)) {
@@ -194,6 +151,25 @@ controller.left.onEvent(ControllerButtonEvent.Pressed, function () {
     characterAnimations.rule(Predicate.MovingLeft)
     )
 })
+function buildWeaponsMenu () {
+    weaponsMenu = []
+    if (hasBubble) {
+        weaponsMenu.push(miniMenu.createMenuItem("The Enchanted Bubble Blower", assets.image`bubbleIcon`))
+    }
+    if (hasAegis) {
+        weaponsMenu.push(miniMenu.createMenuItem("Verdant Aegis", assets.image`aegisIcon`))
+    }
+    if (hasAxis) {
+        weaponsMenu.push(miniMenu.createMenuItem("Axisblade", assets.image`axisIcon`))
+    }
+    if (hasPlate) {
+        weaponsMenu.push(miniMenu.createMenuItem("Tideguard Plate", assets.image`plateIcon`))
+    }
+    if (hasStormbow) {
+        weaponsMenu.push(miniMenu.createMenuItem("Stormbow", assets.image`stormbowIcon`))
+    }
+    weaponsMenu.push(miniMenu.createMenuItem("Back", assets.image`backIcon`))
+}
 function sayLine (text: string, who: string) {
     dialogueActive = true
     skipPressed = false
@@ -295,13 +271,12 @@ controller.down.onEvent(ControllerButtonEvent.Pressed, function () {
     )
 })
 sprites.onOverlap(SpriteKind.Weapon, SpriteKind.Enemy, function (sprite, otherSprite) {
-    timer.throttle("enemyHit", 350, function () {
-        sprites.changeDataNumberBy(otherSprite, "hp", -1)
-        otherSprite.startEffect(effects.spray, 100)
-        if (sprites.readDataNumber(otherSprite, "hp") <= 0) {
-            sprites.destroy(otherSprite, effects.disintegrate, 300)
-        }
-    })
+    sprites.destroy(sprite)
+    sprites.changeDataNumberBy(otherSprite, "hp", -1)
+    otherSprite.startEffect(effects.spray, 100)
+    if (sprites.readDataNumber(otherSprite, "hp") <= 0) {
+        sprites.destroy(otherSprite, effects.disintegrate, 300)
+    }
 })
 function tileAroundSpriteIs (tile: Image, sprite: Sprite) {
     return sprite.tileKindAt(TileDirection.Bottom, tile) || sprite.tileKindAt(TileDirection.Right, tile) || sprite.tileKindAt(TileDirection.Top, tile) || sprite.tileKindAt(TileDirection.Left, tile)
@@ -330,7 +305,7 @@ function spawnEnemy (x: number, y: number) {
     e.follow(playerSprite, 25)
 }
 function swingbubble () {
-    // the weapon is called The Enchanted Bubble Blower
+    // the sword is called Unnamed Iron Blade
     bubble = sprites.create(assets.image`bubbleUp`, SpriteKind.Weapon)
     bubble.setFlag(SpriteFlag.GhostThroughSprites, false)
     bubble.setFlag(SpriteFlag.GhostThroughTiles, false)
@@ -345,11 +320,30 @@ function swingbubble () {
         bubble.setImage(assets.image`bubbleLeft`)
         bubble.setPosition(playerSprite.x - 12, playerSprite.y)
     } else {
-        bubble.setImage(assets.image`bubbleRight`)
+        bubble.setImage(assets.image`axisIcon`)
         bubble.setPosition(playerSprite.x + 12, playerSprite.y)
     }
     timer.after(150, function () {
         sprites.destroy(bubble)
+    })
+}
+function showMenu (level: number) {
+    menuLevel = level
+    if (level == 1) {
+        myMenu = miniMenu.createMenuFromArray(pauseMenu)
+        myMenu.setTitle("Game Paused")
+    } else if (level == 2) {
+        myMenu = miniMenu.createMenuFromArray(inventoryMenu)
+        myMenu.setTitle("Inventory")
+    } else {
+        buildWeaponsMenu()
+        myMenu = miniMenu.createMenuFromArray(weaponsMenu)
+        myMenu.setTitle("Weapons")
+    }
+    myMenu.setDimensions(100, 100)
+    myMenu.setPosition(scene.cameraProperty(CameraProperty.X), scene.cameraProperty(CameraProperty.Y))
+    myMenu.onButtonPressed(controller.A, function (selection, selectedIndex) {
+        menuNav(selection)
     })
 }
 sprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, function (sprite, otherSprite) {
@@ -370,18 +364,55 @@ sprites.onOverlap(SpriteKind.Player, SpriteKind.Enemy, function (sprite, otherSp
         game.gameOver(false)
     }
 })
+function menuNav (selection: string) {
+    if (selection == "Map") {
+        if (!(mapOpen)) {
+            mapSprite = sprites.create(assets.image`Map`, SpriteKind.Map)
+            mapSprite.setPosition(scene.cameraProperty(CameraProperty.X), scene.cameraProperty(CameraProperty.Y))
+            mapOpen = true
+        } else {
+            sprites.destroy(mapSprite)
+            mapOpen = false
+        }
+    } else if (selection == "Inventory") {
+        myMenu.close()
+        menuLevel = 2
+        showMenu(2)
+    } else if (selection == "Weapons") {
+        myMenu.close()
+        menuLevel = 3
+        showMenu(3)
+    } else if (selection == "The Enchanted Bubble Blower") {
+        currentWeapon = "bubble"
+        myMenu.close()
+        menuLevel = 1
+        pauseMenuOpen = false
+        controller.moveSprite(playerSprite)
+    } else if (selection == "Back") {
+        myMenu.close()
+        if (menuLevel == 3) {
+            menuLevel = 2
+            showMenu(2)
+        } else {
+            menuLevel = 1
+            showMenu(1)
+        }
+    }
+}
+let menuLevel = 0
 let bubble: Sprite = null
 let e: Sprite = null
+let weaponsMenu: miniMenu.MenuItem[] = []
 let readASign = false
 let mapSprite: Sprite = null
 let myMenu: miniMenu.MenuSprite = null
 let g = 0
 let nameText: TextSprite = null
-let placeholders = ""
 let len = 0
 let symbols = ""
 let holdDelay = 0
 let frameDelay = 0
+let placeholders = ""
 let skipPressed = false
 let dialogueActive = false
 let oceanForest: tiles.TileMapData = null
@@ -399,21 +430,27 @@ let playerInvincible = false
 let playerHealth: StatusBarSprite = null
 let playerSprite: Sprite = null
 let pauseMenu: miniMenu.MenuItem[] = []
-let inventoryMenu: miniMenu.MenuItem[] = []
-let weaponsMenu: miniMenu.MenuItem[] = []
-let menuLevel = 1
 let pauseMenuOpen = false
 let mapOpen = false
 let facing = ""
 let currentWeapon = ""
+let inventoryMenu: miniMenu.MenuItem[] = []
+let hasStormbow = false
+let hasPlate = false
+let hasBubble = false
+let hasAegis = false
+let hasAxis = false
+hasAxis = false
+hasAegis = false
+hasBubble = true
+hasPlate = false
+hasStormbow = false
+inventoryMenu = [miniMenu.createMenuItem("Weapons", assets.image`axisIcon`), miniMenu.createMenuItem("Back", assets.image`backIcon`)]
 currentWeapon = "bubble"
 facing = "down"
 mapOpen = false
 pauseMenuOpen = false
 pauseMenu = [miniMenu.createMenuItem("Inventory", assets.image`inventoryIcon`), miniMenu.createMenuItem("Map", assets.image`mapIcon`), miniMenu.createMenuItem("Save & Quit", assets.image`saveAndQuitIcon`)]
-inventoryMenu = [miniMenu.createMenuItem("Weapons", assets.image`inventoryIcon`), miniMenu.createMenuItem("Back", assets.image`inventoryIcon`)]
-weaponsMenu = [miniMenu.createMenuItem("The Enchanted Bubble Blower", assets.image`bubbleIcon`), miniMenu.createMenuItem("Back", assets.image`inventoryIcon`)]
-menuLevel = 1
 playerSprite = sprites.create(assets.image`playerImage`, SpriteKind.Player)
 playerHealth = statusbars.create(24, 4, StatusBarKind.Health)
 playerHealth.max = 100
