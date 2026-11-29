@@ -80,6 +80,13 @@ controller.up.onEvent(ControllerButtonEvent.Pressed, function () {
     characterAnimations.rule(Predicate.MovingUp)
     )
 })
+sprites.onOverlap(SpriteKind.Player, SpriteKind.Pickup, function (sprite, otherSprite) {
+    color.startFadeFromCurrent(color.SteamPunk, 500)
+    sprites.destroy(otherSprite)
+    playerHealth.value += 20
+    color.pauseUntilFadeDone()
+    color.startFadeFromCurrent(color.originalPalette, 500)
+})
 scene.onOverlapTile(SpriteKind.Player, tileUtil.door0, function (sprite, location) {
     tileUtil.loadConnectedMap(MapConnectionKind.Door1)
     tiles.placeOnRandomTile(playerSprite, tileUtil.door0)
@@ -230,6 +237,7 @@ scene.onOverlapTile(SpriteKind.Player, tileUtil.door1, function (sprite, locatio
             `, SpriteKind.Tree)
         spawnEnemy(60, 60)
         spawnEnemy(120, 90)
+        spawnHeart(40, 80)
     }
 })
 controller.right.onEvent(ControllerButtonEvent.Pressed, function () {
@@ -275,6 +283,10 @@ sprites.onOverlap(SpriteKind.Weapon, SpriteKind.Enemy, function (sprite, otherSp
 })
 function tileAroundSpriteIs (tile: Image, sprite: Sprite) {
     return sprite.tileKindAt(TileDirection.Bottom, tile) || sprite.tileKindAt(TileDirection.Right, tile) || sprite.tileKindAt(TileDirection.Top, tile) || sprite.tileKindAt(TileDirection.Left, tile)
+}
+function spawnHeart (x: number, y: number) {
+    heart = sprites.create(assets.image`heart`, SpriteKind.Pickup)
+    heart.setPosition(x, y)
 }
 function buildDefenceMenu () {
     defenceMenu = []
@@ -416,6 +428,7 @@ let menuLevel = 0
 let bubble: Sprite = null
 let e: Sprite = null
 let defenceMenu: miniMenu.MenuItem[] = []
+let heart: Sprite = null
 let offenceMenu: miniMenu.MenuItem[] = []
 let readASign = false
 let mapSprite: Sprite = null
@@ -551,12 +564,12 @@ playerDeafultDown = img`
 playerHouse = tilemap`playerHouse`
 crossroads = tilemap`crossroads`
 oceanForest = tilemap`level6`
+tileUtil.connectMaps(playerHouse, crossroads, MapConnectionKind.Door1)
+tileUtil.connectMaps(crossroads, oceanForest, MapConnectionKind.Door2)
 scene.setBackgroundColor(12)
 tiles.setCurrentTilemap(playerHouse)
 tiles.placeOnRandomTile(playerSprite, assets.tile`bed1`)
 scene.cameraFollowSprite(playerSprite)
-tileUtil.connectMaps(playerHouse, crossroads, MapConnectionKind.Door1)
-tileUtil.connectMaps(crossroads, oceanForest, MapConnectionKind.Door2)
 tileUtil.coverAllTiles(tileUtil.door0, sprites.dungeon.doorOpenSouth)
 story.setPagePauseLength(400, 400)
 dialogueActive = true
