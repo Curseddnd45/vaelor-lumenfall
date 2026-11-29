@@ -2,6 +2,7 @@ namespace SpriteKind {
     export const Map = SpriteKind.create()
     export const Tree = SpriteKind.create()
     export const Weapon = SpriteKind.create()
+    export const Pickup = SpriteKind.create()
 }
 // the starting row of question marks
 function scrambleCharacterName (name: string) {
@@ -151,25 +152,6 @@ controller.left.onEvent(ControllerButtonEvent.Pressed, function () {
     characterAnimations.rule(Predicate.MovingLeft)
     )
 })
-function buildWeaponsMenu () {
-    weaponsMenu = []
-    if (hasBubble) {
-        weaponsMenu.push(miniMenu.createMenuItem("The Enchanted Bubble Blower", assets.image`bubbleIcon`))
-    }
-    if (hasAegis) {
-        weaponsMenu.push(miniMenu.createMenuItem("Verdant Aegis", assets.image`aegisIcon`))
-    }
-    if (hasAxis) {
-        weaponsMenu.push(miniMenu.createMenuItem("Axisblade", assets.image`axisIcon`))
-    }
-    if (hasPlate) {
-        weaponsMenu.push(miniMenu.createMenuItem("Tideguard Plate", assets.image`plateIcon`))
-    }
-    if (hasStormbow) {
-        weaponsMenu.push(miniMenu.createMenuItem("Stormbow", assets.image`stormbowIcon`))
-    }
-    weaponsMenu.push(miniMenu.createMenuItem("Back", assets.image`backIcon`))
-}
 function sayLine (text: string, who: string) {
     dialogueActive = true
     skipPressed = false
@@ -260,6 +242,19 @@ controller.right.onEvent(ControllerButtonEvent.Pressed, function () {
     characterAnimations.rule(Predicate.MovingRight)
     )
 })
+function buildOffenceMenu () {
+    offenceMenu = []
+    if (hasBubble) {
+        offenceMenu.push(miniMenu.createMenuItem("The Enchanted Bubble Blower", assets.image`bubbleIcon`))
+    }
+    if (hasAxis) {
+        offenceMenu.push(miniMenu.createMenuItem("Axisblade", assets.image`axisIcon`))
+    }
+    if (hasStormbow) {
+        offenceMenu.push(miniMenu.createMenuItem("Stormbow", assets.image`stormbowIcon`))
+    }
+    offenceMenu.push(miniMenu.createMenuItem("Back", assets.image`backIcon`))
+}
 controller.down.onEvent(ControllerButtonEvent.Pressed, function () {
     facing = "down"
     playerSprite.setImage(playerDeafultDown)
@@ -280,6 +275,16 @@ sprites.onOverlap(SpriteKind.Weapon, SpriteKind.Enemy, function (sprite, otherSp
 })
 function tileAroundSpriteIs (tile: Image, sprite: Sprite) {
     return sprite.tileKindAt(TileDirection.Bottom, tile) || sprite.tileKindAt(TileDirection.Right, tile) || sprite.tileKindAt(TileDirection.Top, tile) || sprite.tileKindAt(TileDirection.Left, tile)
+}
+function buildDefenceMenu () {
+    defenceMenu = []
+    if (hasAegis) {
+        offenceMenu.push(miniMenu.createMenuItem("Verdant Aegis", assets.image`aegisIcon`))
+    }
+    if (hasPlate) {
+        offenceMenu.push(miniMenu.createMenuItem("Tideguard Plate", assets.image`plateIcon`))
+    }
+    defenceMenu.push(miniMenu.createMenuItem("Back", assets.image`backIcon`))
 }
 function spawnEnemy (x: number, y: number) {
     e = sprites.create(img`
@@ -335,10 +340,14 @@ function showMenu (level: number) {
     } else if (level == 2) {
         myMenu = miniMenu.createMenuFromArray(inventoryMenu)
         myMenu.setTitle("Inventory")
+    } else if (level == 3) {
+        buildOffenceMenu()
+        myMenu = miniMenu.createMenuFromArray(offenceMenu)
+        myMenu.setTitle("Offence")
     } else {
-        buildWeaponsMenu()
-        myMenu = miniMenu.createMenuFromArray(weaponsMenu)
-        myMenu.setTitle("Weapons")
+        buildDefenceMenu()
+        myMenu = miniMenu.createMenuFromArray(defenceMenu)
+        myMenu.setTitle("Defence")
     }
     myMenu.setDimensions(100, 100)
     myMenu.setPosition(scene.cameraProperty(CameraProperty.X), scene.cameraProperty(CameraProperty.Y))
@@ -378,10 +387,14 @@ function menuNav (selection: string) {
         myMenu.close()
         menuLevel = 2
         showMenu(2)
-    } else if (selection == "Weapons") {
+    } else if (selection == "Offence") {
         myMenu.close()
         menuLevel = 3
         showMenu(3)
+    } else if (selection == "Defence") {
+        myMenu.close()
+        menuLevel = 4
+        showMenu(4)
     } else if (selection == "The Enchanted Bubble Blower") {
         currentWeapon = "bubble"
         myMenu.close()
@@ -402,7 +415,8 @@ function menuNav (selection: string) {
 let menuLevel = 0
 let bubble: Sprite = null
 let e: Sprite = null
-let weaponsMenu: miniMenu.MenuItem[] = []
+let defenceMenu: miniMenu.MenuItem[] = []
+let offenceMenu: miniMenu.MenuItem[] = []
 let readASign = false
 let mapSprite: Sprite = null
 let myMenu: miniMenu.MenuSprite = null
@@ -445,7 +459,7 @@ hasAegis = false
 hasBubble = true
 hasPlate = false
 hasStormbow = false
-inventoryMenu = [miniMenu.createMenuItem("Weapons", assets.image`axisIcon`), miniMenu.createMenuItem("Back", assets.image`backIcon`)]
+inventoryMenu = [miniMenu.createMenuItem("Defence", assets.image`aegisIcon`), miniMenu.createMenuItem("Offence", assets.image`axisIcon`), miniMenu.createMenuItem("Back", assets.image`backIcon`)]
 currentWeapon = "bubble"
 facing = "down"
 mapOpen = false
