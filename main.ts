@@ -3,6 +3,7 @@ namespace SpriteKind {
     export const Tree = SpriteKind.create()
     export const Weapon = SpriteKind.create()
     export const Pickup = SpriteKind.create()
+    export const Key = SpriteKind.create()
 }
 // the starting row of question marks
 function scrambleCharacterName (name: string) {
@@ -79,6 +80,32 @@ controller.up.onEvent(ControllerButtonEvent.Pressed, function () {
     250,
     characterAnimations.rule(Predicate.MovingUp)
     )
+})
+scene.onHitWall(SpriteKind.Player, function (sprite, location) {
+    if (keys > 0) {
+        if (tiles.tileAtLocationEquals(location, sprites.dungeon.doorLockedWest)) {
+            keys += -1
+            tiles.setTileAt(location, sprites.dungeon.doorOpenWest)
+            tiles.setWallAt(location, false)
+        }
+        if (tiles.tileAtLocationEquals(location, sprites.dungeon.doorLockedSouth)) {
+            keys += -1
+            tiles.setTileAt(location, sprites.dungeon.doorOpenSouth)
+            tiles.setWallAt(location, false)
+        }
+        if (tiles.tileAtLocationEquals(location, sprites.dungeon.doorLockedNorth)) {
+            keys += -1
+            tiles.setTileAt(location, sprites.dungeon.doorOpenNorth)
+            tiles.setWallAt(location, false)
+        }
+        if (tiles.tileAtLocationEquals(location, sprites.dungeon.doorLockedEast)) {
+            keys += -1
+            tiles.setTileAt(location, sprites.dungeon.doorOpenEast)
+            tiles.setWallAt(location, false)
+        }
+    } else {
+        sayLine("It's Locked!", "")
+    }
 })
 sprites.onOverlap(SpriteKind.Player, SpriteKind.Pickup, function (sprite, otherSprite) {
     color.startFadeFromCurrent(color.SteamPunk, 500)
@@ -167,6 +194,10 @@ function sayLine (text: string, who: string) {
         dialogueActive = false
     })
 }
+sprites.onOverlap(SpriteKind.Player, SpriteKind.Key, function (sprite, otherSprite) {
+    sprites.destroy(otherSprite)
+    keys += 1
+})
 scene.onOverlapTile(SpriteKind.Player, tileUtil.door1, function (sprite, location) {
     tileUtil.loadConnectedMap(MapConnectionKind.Door2)
     tiles.placeOnRandomTile(playerSprite, tileUtil.door1)
@@ -174,9 +205,6 @@ scene.onOverlapTile(SpriteKind.Player, tileUtil.door1, function (sprite, locatio
         scene.setBackgroundColor(7)
         playerSprite.y += -16
         tileUtil.coverAllTiles(tileUtil.door0, sprites.dungeon.doorOpenNorth)
-        tileUtil.coverAllTiles(tileUtil.door1, sprites.castle.tilePath5)
-        sprites.destroyAllSpritesOfKind(SpriteKind.Tree)
-        sprites.destroyAllSpritesOfKind(SpriteKind.Enemy)
     } else if (tileUtil.currentTilemap() == oceanForest) {
         scene.setBackgroundColor(7)
         playerSprite.y += 16
@@ -250,6 +278,29 @@ controller.right.onEvent(ControllerButtonEvent.Pressed, function () {
     characterAnimations.rule(Predicate.MovingRight)
     )
 })
+function loadGame () {
+    if (blockSettings.exists("health")) {
+        playerHealth.value = blockSettings.readNumber("health")
+        keys = blockSettings.readNumber("keys")
+        if (blockSettings.readNumber("axis") == 1) {
+            hasAxis = true
+        }
+        if (blockSettings.readNumber("aegis") == 1) {
+            hasAegis = true
+        }
+        if (blockSettings.readNumber("bubble") == 1) {
+            hasBubble = true
+        }
+        if (blockSettings.readNumber("plate") == 1) {
+            hasPlate = true
+        }
+        if (blockSettings.readNumber("stormbow") == 1) {
+            hasStormbow = true
+        }
+    } else {
+        return
+    }
+}
 function buildOffenceMenu () {
     offenceMenu = []
     if (hasBubble) {
@@ -273,6 +324,35 @@ controller.down.onEvent(ControllerButtonEvent.Pressed, function () {
     characterAnimations.rule(Predicate.MovingDown)
     )
 })
+function saveGame () {
+    blockSettings.writeNumber("health", playerHealth.value)
+    blockSettings.writeNumber("keys", keys)
+    if (hasAegis) {
+        blockSettings.writeNumber("aegis", 1)
+    } else {
+        blockSettings.writeNumber("aegis", 0)
+    }
+    if (hasAxis) {
+        blockSettings.writeNumber("axis", 1)
+    } else {
+        blockSettings.writeNumber("axis", 0)
+    }
+    if (hasBubble) {
+        blockSettings.writeNumber("bubble", 1)
+    } else {
+        blockSettings.writeNumber("bubble", 0)
+    }
+    if (hasPlate) {
+        blockSettings.writeNumber("plate", 1)
+    } else {
+        blockSettings.writeNumber("plate", 0)
+    }
+    if (hasStormbow) {
+        blockSettings.writeNumber("stormbow", 1)
+    } else {
+        blockSettings.writeNumber("stormbow", 0)
+    }
+}
 sprites.onOverlap(SpriteKind.Weapon, SpriteKind.Enemy, function (sprite, otherSprite) {
     sprites.destroy(sprite)
     sprites.changeDataNumberBy(otherSprite, "hp", -1)
@@ -413,6 +493,9 @@ function menuNav (selection: string) {
         menuLevel = 1
         pauseMenuOpen = false
         controller.moveSprite(playerSprite)
+    } else if (selection == "Save & Quit") {
+        saveGame()
+        game.splash("Game Saved!")
     } else if (selection == "Back") {
         myMenu.close()
         if (menuLevel == 3) {
@@ -467,6 +550,8 @@ let hasPlate = false
 let hasBubble = false
 let hasAegis = false
 let hasAxis = false
+let keys = 0
+keys = 0
 hasAxis = false
 hasAegis = false
 hasBubble = true
@@ -564,6 +649,7 @@ playerDeafultDown = img`
 playerHouse = tilemap`playerHouse`
 crossroads = tilemap`crossroads`
 oceanForest = tilemap`level6`
+loadGame()
 tileUtil.connectMaps(playerHouse, crossroads, MapConnectionKind.Door1)
 tileUtil.connectMaps(crossroads, oceanForest, MapConnectionKind.Door2)
 scene.setBackgroundColor(12)
